@@ -107,11 +107,20 @@
         (concat "${[" var "]}")
       (concat "{" var "}"))))
 
-(defun company-auctex-prefix (regexp)
-  "Returns the prefix for matching given REGEXP."
+(defun company-auctex-prefix (regexp &optional limit)
+  "Return the prefix matching REGEXP, searching back no farther than LIMIT."
   (and (derived-mode-p 'latex-mode)
-       (when (looking-back regexp)
+       (when (looking-back regexp limit)
          (match-string-no-properties 1))))
+
+(defun company-auctex--command-prefix ()
+  "Return the control word at point, if any.
+Only control words are confined to a single token.  Label and
+bibliography arguments can span lines."
+  (company-auctex-prefix "\\\\\\([a-zA-Z]*\\)\\="
+                         (save-excursion
+                           (skip-chars-backward "^ \t\r\n")
+                           (point))))
 
 ;; Macros
 ;;
@@ -172,7 +181,7 @@
   (interactive (list 'interactive))
   (cl-case command
     (interactive (company-begin-backend 'company-auctex-macros))
-    (prefix (company-auctex-prefix "\\\\\\([a-zA-Z]*\\)\\="))
+    (prefix (company-auctex--command-prefix))
     (candidates (company-auctex-macro-candidates arg))
     (post-completion (company-auctex-macro-post-completion arg))))
 
@@ -242,7 +251,7 @@ after point.  You can choose between \"$...$\" and
   (interactive (list 'interactive))
   (cl-case command
     (interactive (company-begin-backend 'company-auctex-symbols))
-    (prefix (company-auctex-prefix "\\\\\\([a-zA-Z]*\\)\\="))
+    (prefix (company-auctex--command-prefix))
     (candidates (company-auctex-symbol-candidates arg))
     (post-completion (company-auctex-symbol-post-completion arg))
     (annotation (company-auctex-symbol-annotation arg))))
@@ -281,7 +290,7 @@ after point.  You can choose between \"$...$\" and
   (interactive (list 'interactive))
   (cl-case command
     (interactive (company-begin-backend 'company-auctex-environments))
-    (prefix (company-auctex-prefix "\\\\\\([a-zA-Z]*\\)\\="))
+    (prefix (company-auctex--command-prefix))
     (candidates (company-auctex-environment-candidates arg))
     (post-completion (company-auctex-environment-post-completion arg))))
 
